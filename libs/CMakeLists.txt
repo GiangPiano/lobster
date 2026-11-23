@@ -1,0 +1,8 @@
+add_subdirectory(core)
+# add_subdirectory(marketdata)
+# add_subdirectory(orderbook)
+# add_subdirectory(gateway)
+# add_subdirectory(risk)
+# add_subdirectory(strategy)
+# add_subdirectory(engine)
+# add_subdirectory(sim)

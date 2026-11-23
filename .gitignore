@@ -1,1 +1,6 @@
 /build/*
+
+.env
+
+# macOS cache
+.DS_Store
