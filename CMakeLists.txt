@@ -19,12 +19,11 @@ include(CompilerWarnings)
 include(Sanitizers)
 include(Dependencies)
 
-add_subdirectory(libs)
-
 if(LOBSTER_BUILD_TESTS)
     enable_testing()
-    # add_subdirectory(tests)
 endif()
+
+add_subdirectory(libs)
 
 # if(LOBSTER_BUILD_BENCHMARKS)
 #     add_subdirectory(extras/benchmarks)

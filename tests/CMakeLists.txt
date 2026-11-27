@@ -15,3 +15,5 @@ target_compile_definitions(integration_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(integration_tests)
+
+

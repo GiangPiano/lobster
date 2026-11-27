@@ -1,4 +1,4 @@
-add_executable(core_tests test_fixed_point.cpp)
+add_executable(core_tests test_types.cpp test_clock.cpp)
 target_link_libraries(core_tests PRIVATE
     lobster::core
     lobster::warnings

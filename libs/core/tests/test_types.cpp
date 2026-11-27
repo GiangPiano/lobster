@@ -2,11 +2,9 @@
 
 #include <cstdint>
 #include <limits>
-#include <lobster/core/fixed_point.hpp>
+#include <lobster/core/types.hpp>
 #include <type_traits>
 #include <unordered_map>
-
-#include "lobster/core/types.hpp"
 
 using namespace lobster::core;
 
