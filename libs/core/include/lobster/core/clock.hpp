@@ -38,7 +38,7 @@ __extension__ using u128 = __int128;
 #endif
 }
 
-// read current CPU counter, serialized -> prevent leakage from the previous code
+// read current CPU counter, serialized -> prevent leakage to the following code
 [[nodiscard]] inline std::uint64_t tick_end() {
 #if defined(__x86_64__)
     unsigned tmp;
@@ -66,16 +66,16 @@ public:
     [[nodiscard]] static Clock calibrate(
         std::chrono::nanoseconds window = std::chrono::milliseconds{20}) {
         const auto time_start = std::chrono::steady_clock::now();
-        const auto tick_start = read_ticks();
+        const auto t0 = read_ticks();
 
         auto time_end = time_start;
         while (time_end - time_start < window)
             time_end = std::chrono::steady_clock::now();  // blocks for duration window
-        const auto tick_end = read_ticks();
+        const auto t1 = read_ticks();
 
         const auto delta_time = static_cast<u128>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(time_end - time_start).count());
-        const auto delta_tick = tick_end - tick_start;
+        const auto delta_tick = t1 - t0;
 
         Clock clock;
         clock.ns_per_tick = static_cast<std::uint64_t>(delta_time * kTimeScale / delta_tick);

@@ -11,6 +11,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 option(LOBSTER_BUILD_TESTS          "Build unit and integration tests" ON)
+option(LOBSTER_BUILD_EXAMPLES       "Build example executables" OFF)
 option(LOBSTER_BUILD_BENCHMARKS     "Build Google Benchmark targets" OFF)
 option(LOBSTER_ENABLE_PCAP          "Enable libpcap market data source" OFF)
 option(LOBSTER_ENABLE_LIVE          "Build live_runner skeleton" OFF)
@@ -21,6 +22,10 @@ include(Dependencies)
 
 if(LOBSTER_BUILD_TESTS)
     enable_testing()
+endif()
+
+if(LOBSTER_BUILD_EXAMPLES)
+    add_subdirectory(examples)
 endif()
 
 add_subdirectory(libs)

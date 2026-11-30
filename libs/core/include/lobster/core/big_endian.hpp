@@ -20,7 +20,7 @@ template <std::unsigned_integral T>
 template <std::unsigned_integral T>
 inline void store_big_endian(std::byte* out, T value) noexcept {
     if constexpr (std::endian::native == std::endian::little) value = std::byteswap(value);
-    std::memcpy(&value, out, sizeof(T));
+    std::memcpy(out, &value, sizeof(T));
 }
 
 }  // namespace lobster::core

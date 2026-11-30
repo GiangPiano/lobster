@@ -63,7 +63,6 @@ template <typename Tag, std::integral Rep>
     return StrongInt<Tag, Rep>{res};
 }
 
-// @brief notional = price * qty
 template <typename Tag, std::integral Rep>
 [[nodiscard]] constexpr std::optional<StrongInt<Tag, Rep>> checked_sub(
     StrongInt<Tag, Rep> a, StrongInt<Tag, Rep> b) noexcept {
@@ -72,6 +71,7 @@ template <typename Tag, std::integral Rep>
     return StrongInt<Tag, Rep>{res};
 }
 
+// @brief notional = price * qty
 [[nodiscard]] constexpr std::optional<Notional_t> checked_notional(Price_t a, Qty_t b) noexcept {
     std::int64_t res{};
     if (__builtin_mul_overflow(a.value(), b.value(), &res)) return std::nullopt;
