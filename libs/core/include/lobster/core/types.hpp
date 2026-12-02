@@ -30,9 +30,9 @@ struct NotionalTag {};
 struct OrderIdTag {};
 struct TimestampTag {};
 
-using Price_t      = StrongInt<PriceTag, std::int64_t>;
-using Qty_t        = StrongInt<QtyTag, std::uint32_t>;
-using Notional_t   = StrongInt<NotionalTag, std::int64_t>;
+using Price        = StrongInt<PriceTag, std::int64_t>;
+using Quantity     = StrongInt<QtyTag, std::uint32_t>;
+using Notional     = StrongInt<NotionalTag, std::int64_t>;
 using OrderId      = StrongInt<OrderIdTag, std::uint64_t>;
 using Timestamp_ns = StrongInt<TimestampTag, std::uint64_t>;
 
@@ -45,15 +45,15 @@ enum class Side : std::uint8_t { Buy = 'B', Sell = 'S' };
 // Multiply price by 10^4 to avoid floating point
 inline constexpr std::int64_t kPriceScale = 10'000;
 
-[[nodiscard]] constexpr Price_t operator+(Price_t a, Price_t b) noexcept {
-    return Price_t{a.value() + b.value()};
+[[nodiscard]] constexpr Price operator+(Price a, Price b) noexcept {
+    return Price{a.value() + b.value()};
 }
 
-[[nodiscard]] constexpr Price_t operator-(Price_t a, Price_t b) noexcept {
-    return Price_t{a.value() - b.value()};
+[[nodiscard]] constexpr Price operator-(Price a, Price b) noexcept {
+    return Price{a.value() - b.value()};
 }
 
-[[nodiscard]] constexpr Price_t operator-(Price_t a) noexcept { return Price_t{-a.value()}; }
+[[nodiscard]] constexpr Price operator-(Price a) noexcept { return Price{-a.value()}; }
 
 template <typename Tag, std::integral Rep>
 [[nodiscard]] constexpr std::optional<StrongInt<Tag, Rep>> checked_add(
@@ -72,13 +72,13 @@ template <typename Tag, std::integral Rep>
 }
 
 // @brief notional = price * qty
-[[nodiscard]] constexpr std::optional<Notional_t> checked_notional(Price_t a, Qty_t b) noexcept {
+[[nodiscard]] constexpr std::optional<Notional> checked_notional(Price a, Quantity b) noexcept {
     std::int64_t res{};
     if (__builtin_mul_overflow(a.value(), b.value(), &res)) return std::nullopt;
-    return Notional_t{res};
+    return Notional{res};
 }
 
-[[nodiscard]] constexpr double to_dollars(Price_t p) noexcept {
+[[nodiscard]] constexpr double to_dollars(Price p) noexcept {
     return static_cast<double>(p.value()) / static_cast<double>(kPriceScale);
 }
 

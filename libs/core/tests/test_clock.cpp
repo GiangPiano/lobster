@@ -1,8 +1,11 @@
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cstdint>
 #include <lobster/core/clock.hpp>
 #include <lobster/core/types.hpp>
 #include <print>
+#include <ratio>
 
 TEST(Clock, SumFiveClockTest) {
     lobster::core::Clock clock = lobster::core::Clock::calibrate();
@@ -26,10 +29,9 @@ TEST(Clock, MeasuresBusyLoop) {
         asm volatile("" : "+r"(sum));  // compiler barrier: stops loop folding
     }
 
-    const auto t1 = lobster::core::tick_end();
-    const auto s1 = std::chrono::steady_clock::now();
-
-    const double ns  = static_cast<double>(clock.to_ns(t1 - t0));
+    const auto t1    = lobster::core::tick_end();
+    const auto s1    = std::chrono::steady_clock::now();
+    const auto ns    = static_cast<double>(clock.to_ns(t1 - t0));
     const double ref = std::chrono::duration<double, std::nano>(s1 - s0).count();
     std::println("sum={}, {} ns (steady_clock: {} ns)", sum, ns, ref);
 

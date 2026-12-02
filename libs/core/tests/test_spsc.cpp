@@ -194,7 +194,7 @@ TEST(SpscQueueTest, HelpersAreSelfConsistent) {
     EXPECT_TRUE(is_intact(p, 123));
     EXPECT_EQ(p.seq, 123U);
     for (std::size_t i = 0; i < p.fill.size(); ++i)
-        EXPECT_EQ(p.fill[i], ~std::uint64_t{123}) << "fill[" << i << "]";
+        EXPECT_EQ(p.fill.at(i), ~std::uint64_t{123}) << "fill[" << i << "]";
 }
 
 }  // namespace
