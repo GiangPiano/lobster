@@ -5,3 +5,5 @@
 
 # macOS cache
 .DS_Store
+
+/data/*
