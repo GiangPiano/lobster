@@ -1,6 +1,6 @@
 # LOBSTER
 
-**L**ow-latency **O**rder **B**ook & **S**trategy **T**rading **E**ngine **R**untime — a deterministic, zero-allocation C++ trading engine and discrete-event L3 backtesting simulator.
+**L**imited **O**rder **B**ook & **S**imulated **T**rading **E**ngine **R**untime — a deterministic, zero-allocation C++ trading engine and discrete-event L3 backtesting simulator.
 
 LOBSTER decouples a deterministic core decision engine (`lobster_engine`) from its execution environment. Market-data parsing, full-depth (L3) order book reconstruction, strategy evaluation, and pre-trade risk checks compile into a single static library linked across three runners (`sim_runner`, `shadow_runner`, and `live_runner`), ensuring that strategy code validated in simulation executes the exact same code path in production.
 
