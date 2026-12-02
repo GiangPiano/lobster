@@ -11,14 +11,14 @@ namespace lobster::core {
  * */
 
 #if defined(__APPLE__) && defined(__aarch64__)
-inline constexpr std::size_t kCacheLine = 128;
+inline constexpr std::size_t cache_line = 128;
 #else
-inline constexpr std::size_t kCacheLine = 64;
+inline constexpr std::size_t cache_line = 64;
 #endif
 
 
 template <typename T>
-struct alignas(kCacheLine) CachePadded {
+struct alignas(cache_line) CachePadded {
     T value{};
 };
 

@@ -54,14 +54,14 @@ private:
 };
 
 // Distinct, asymmetric values so a wrong offset or wrong endianness cannot pass by accident.
-constexpr std::uint16_t kLocate = 0x0102;
-constexpr std::uint16_t kTracking = 0x0304;
-constexpr std::uint64_t kTs = 0x0A0B0C0D0E0Full;  // 6 distinct bytes
-constexpr std::uint64_t kRef = 0x1112131415161718ull;
-constexpr std::uint64_t kRef2 = 0x2122232425262728ull;
-constexpr std::uint32_t kShares = 0x00010203u;
-constexpr std::uint32_t kPrice = 0x00ABCDEFu;
-constexpr std::uint64_t kMatch = 0x3132333435363738ull;
+constexpr std::uint16_t locate = 0x0102;
+constexpr std::uint16_t tracking = 0x0304;
+constexpr std::uint64_t ts = 0x0A0B0C0D0E0Full;  // 6 distinct bytes
+constexpr std::uint64_t ref = 0x1112131415161718ull;
+constexpr std::uint64_t ref2 = 0x2122232425262728ull;
+constexpr std::uint32_t shares = 0x00010203u;
+constexpr std::uint32_t price = 0x00ABCDEFu;
+constexpr std::uint64_t match = 0x3132333435363738ull;
 
 // ---------------------------------------------------------------------------
 // Wire-size table
@@ -90,23 +90,23 @@ TEST(ItchMessages, WireSizeUnknownTypeIsZero) {
 // Common header
 // ---------------------------------------------------------------------------
 TEST(ItchHeader, FieldsDecodeFromDistinctBytes) {
-    const Frame<19> f('D', kLocate, kTracking, kTs);
+    const Frame<19> f('D', locate, tracking, ts);
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
     EXPECT_EQ(m->message_type(), 'D');
-    EXPECT_EQ(m->stock_locate(), kLocate);
-    EXPECT_EQ(m->tracking_number(), kTracking);
-    EXPECT_EQ(m->timestamp().value(), kTs);
+    EXPECT_EQ(m->stock_locate(), locate);
+    EXPECT_EQ(m->tracking_number(), tracking);
+    EXPECT_EQ(m->timestamp().value(), ts);
 }
 
 TEST(ItchHeader, Timestamp48BitEdgeValues) {
-    for (const std::uint64_t ts :
+    for (const std::uint64_t edge_ts :
          {std::uint64_t{0}, std::uint64_t{1}, std::uint64_t{256}, std::uint64_t{0xFFFFFFFFFFFF},
           std::uint64_t{0x800000000000}, std::uint64_t{0x0000FFFFFFFF}}) {
-        const Frame<19> f('D', 0, 0, ts);
+        const Frame<19> f('D', 0, 0, edge_ts);
         const auto m = view_as<OrderDeleteMessage>(f.span());
         ASSERT_TRUE(m.has_value());
-        EXPECT_EQ(m->timestamp().value(), ts) << "ts=" << ts;
+        EXPECT_EQ(m->timestamp().value(), edge_ts) << "ts=" << edge_ts;
     }
 }
 
@@ -128,26 +128,26 @@ TEST(ItchViewAs, RejectsEmptyFrame) {
 }
 
 TEST(ItchViewAs, RejectsTruncatedFrame) {
-    const Frame<36> f('A', kLocate, kTracking, kTs);
+    const Frame<36> f('A', locate, tracking, ts);
     EXPECT_FALSE(view_as<AddOrderMessage>(f.span().first(35)).has_value());
     EXPECT_FALSE(view_as<AddOrderMessage>(f.span().first(1)).has_value());
 }
 
 TEST(ItchViewAs, RejectsOversizedFrame) {
-    const Frame<37> f('A', kLocate, kTracking, kTs);
+    const Frame<37> f('A', locate, tracking, ts);
     EXPECT_FALSE(view_as<AddOrderMessage>(f.span()).has_value());
 }
 
 TEST(ItchViewAs, RejectsWrongTag) {
-    const Frame<19> f('D', kLocate, kTracking, kTs);
+    const Frame<19> f('D', locate, tracking, ts);
     EXPECT_FALSE(view_as<OrderCancelMessage>(f.span()).has_value());   // X is 23 bytes anyway
-    const Frame<23> g('D', kLocate, kTracking, kTs);                   // right size, wrong tag
+    const Frame<23> g('D', locate, tracking, ts);                   // right size, wrong tag
     EXPECT_FALSE(view_as<OrderCancelMessage>(g.span()).has_value());
 }
 
 TEST(ItchViewAs, AddOrderAndMpidVariantsAreDistinct) {
-    const Frame<36> a('A', kLocate, kTracking, kTs);
-    const Frame<40> f('F', kLocate, kTracking, kTs);
+    const Frame<36> a('A', locate, tracking, ts);
+    const Frame<40> f('F', locate, tracking, ts);
     EXPECT_TRUE(view_as<AddOrderMessage>(a.span()).has_value());
     EXPECT_FALSE(view_as<AddOrderMpidMessage>(a.span()).has_value());
     EXPECT_TRUE(view_as<AddOrderMpidMessage>(f.span()).has_value());
@@ -169,7 +169,7 @@ TEST(ItchSide, ParsesBuySellAndRejectsGarbage) {
 // One golden test per message type
 // ---------------------------------------------------------------------------
 TEST(ItchGolden, SystemEvent) {
-    Frame<12> f('S', kLocate, kTracking, kTs);
+    Frame<12> f('S', locate, tracking, ts);
     f.chr(11, 'O');
     const auto m = view_as<SystemEventMessage>(f.span());
     ASSERT_TRUE(m.has_value());
@@ -177,7 +177,7 @@ TEST(ItchGolden, SystemEvent) {
 }
 
 TEST(ItchGolden, StockDirectory) {
-    Frame<39> f('R', kLocate, kTracking, kTs);
+    Frame<39> f('R', locate, tracking, ts);
     f.str(11, "AAPL    ").chr(19, 'Q').chr(20, 'N').put<std::uint32_t>(21, 100);
     const auto m = view_as<StockDirectoryMessage>(f.span());
     ASSERT_TRUE(m.has_value());
@@ -188,7 +188,7 @@ TEST(ItchGolden, StockDirectory) {
 }
 
 TEST(ItchGolden, StockTradingAction) {
-    Frame<25> f('H', kLocate, kTracking, kTs);
+    Frame<25> f('H', locate, tracking, ts);
     f.str(11, "MSFT    ").chr(19, 'T');
     const auto m = view_as<StockTradingActionMessage>(f.span());
     ASSERT_TRUE(m.has_value());
@@ -197,20 +197,20 @@ TEST(ItchGolden, StockTradingAction) {
 }
 
 TEST(ItchGolden, AddOrder) {
-    Frame<36> f('A', kLocate, kTracking, kTs);
-    f.put(11, kRef).chr(19, 'B').put(20, kShares).str(24, "AAPL    ").put(32, kPrice);
+    Frame<36> f('A', locate, tracking, ts);
+    f.put(11, ref).chr(19, 'B').put(20, shares).str(24, "AAPL    ").put(32, price);
     const auto m = view_as<AddOrderMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
+    EXPECT_EQ(m->order_id().value(), ref);
     ASSERT_TRUE(m->side().has_value());
     EXPECT_EQ(*m->side(), core::Side::Buy);
-    EXPECT_EQ(m->shares().value(), kShares);
+    EXPECT_EQ(m->shares().value(), shares);
     EXPECT_EQ(m->stock(), "AAPL    ");
-    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(kPrice));
+    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(price));
 }
 
 TEST(ItchGolden, AddOrderSellSide) {
-    Frame<36> f('A', kLocate, kTracking, kTs);
+    Frame<36> f('A', locate, tracking, ts);
     f.chr(19, 'S');
     const auto m = view_as<AddOrderMessage>(f.span());
     ASSERT_TRUE(m.has_value());
@@ -219,7 +219,7 @@ TEST(ItchGolden, AddOrderSellSide) {
 }
 
 TEST(ItchGolden, AddOrderInvalidSideYieldsNullopt) {
-    Frame<36> f('A', kLocate, kTracking, kTs);
+    Frame<36> f('A', locate, tracking, ts);
     f.chr(19, 'Z');
     const auto m = view_as<AddOrderMessage>(f.span());
     ASSERT_TRUE(m.has_value());
@@ -228,7 +228,7 @@ TEST(ItchGolden, AddOrderInvalidSideYieldsNullopt) {
 
 TEST(ItchGolden, AddOrderPriceIsUnsignedOnTheWire) {
     // 0xFFFFFFFF must widen to 4294967295, not -1.
-    Frame<36> f('A', kLocate, kTracking, kTs);
+    Frame<36> f('A', locate, tracking, ts);
     f.put<std::uint32_t>(32, 0xFFFFFFFFu);
     const auto m = view_as<AddOrderMessage>(f.span());
     ASSERT_TRUE(m.has_value());
@@ -236,98 +236,98 @@ TEST(ItchGolden, AddOrderPriceIsUnsignedOnTheWire) {
 }
 
 TEST(ItchGolden, AddOrderMpid) {
-    Frame<40> f('F', kLocate, kTracking, kTs);
-    f.put(11, kRef).chr(19, 'S').put(20, kShares).str(24, "AAPL    ").put(32, kPrice).str(
+    Frame<40> f('F', locate, tracking, ts);
+    f.put(11, ref).chr(19, 'S').put(20, shares).str(24, "AAPL    ").put(32, price).str(
         36, "GSCO");
     const auto m = view_as<AddOrderMpidMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
+    EXPECT_EQ(m->order_id().value(), ref);
     EXPECT_EQ(*m->side(), core::Side::Sell);
-    EXPECT_EQ(m->shares().value(), kShares);
-    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(kPrice));
+    EXPECT_EQ(m->shares().value(), shares);
+    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(price));
     EXPECT_EQ(m->attribution(), "GSCO");
 
     // Slices to the base view, so the book can share one add path for 'A' and 'F'.
     const AddOrderMessage base = *m;
-    EXPECT_EQ(base.order_id().value(), kRef);
-    EXPECT_EQ(base.shares().value(), kShares);
+    EXPECT_EQ(base.order_id().value(), ref);
+    EXPECT_EQ(base.shares().value(), shares);
 }
 
 TEST(ItchGolden, OrderExecuted) {
-    Frame<31> f('E', kLocate, kTracking, kTs);
-    f.put(11, kRef).put(19, kShares).put(23, kMatch);
+    Frame<31> f('E', locate, tracking, ts);
+    f.put(11, ref).put(19, shares).put(23, match);
     const auto m = view_as<OrderExecutedMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
-    EXPECT_EQ(m->executed_shares().value(), kShares);
-    EXPECT_EQ(m->match_number(), kMatch);
+    EXPECT_EQ(m->order_id().value(), ref);
+    EXPECT_EQ(m->executed_shares().value(), shares);
+    EXPECT_EQ(m->match_number(), match);
 }
 
 TEST(ItchGolden, OrderExecutedWithPrice) {
-    Frame<36> f('C', kLocate, kTracking, kTs);
-    f.put(11, kRef).put(19, kShares).put(23, kMatch).chr(31, 'Y').put(32, kPrice);
+    Frame<36> f('C', locate, tracking, ts);
+    f.put(11, ref).put(19, shares).put(23, match).chr(31, 'Y').put(32, price);
     const auto m = view_as<OrderExecutedWithPriceMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
-    EXPECT_EQ(m->executed_shares().value(), kShares);
-    EXPECT_EQ(m->match_number(), kMatch);
+    EXPECT_EQ(m->order_id().value(), ref);
+    EXPECT_EQ(m->executed_shares().value(), shares);
+    EXPECT_EQ(m->match_number(), match);
     EXPECT_EQ(m->printable(), 'Y');
-    EXPECT_EQ(m->execution_price().value(), static_cast<std::int64_t>(kPrice));
+    EXPECT_EQ(m->execution_price().value(), static_cast<std::int64_t>(price));
 }
 
 TEST(ItchGolden, OrderCancel) {
-    Frame<23> f('X', kLocate, kTracking, kTs);
-    f.put(11, kRef).put(19, kShares);
+    Frame<23> f('X', locate, tracking, ts);
+    f.put(11, ref).put(19, shares);
     const auto m = view_as<OrderCancelMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
-    EXPECT_EQ(m->canceled_shares().value(), kShares);
+    EXPECT_EQ(m->order_id().value(), ref);
+    EXPECT_EQ(m->canceled_shares().value(), shares);
 }
 
 TEST(ItchGolden, OrderDelete) {
-    Frame<19> f('D', kLocate, kTracking, kTs);
-    f.put(11, kRef);
+    Frame<19> f('D', locate, tracking, ts);
+    f.put(11, ref);
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
+    EXPECT_EQ(m->order_id().value(), ref);
 }
 
 TEST(ItchGolden, OrderReplace) {
-    Frame<35> f('U', kLocate, kTracking, kTs);
-    f.put(11, kRef).put(19, kRef2).put(27, kShares).put(31, kPrice);
+    Frame<35> f('U', locate, tracking, ts);
+    f.put(11, ref).put(19, ref2).put(27, shares).put(31, price);
     const auto m = view_as<OrderReplaceMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->original_order_id().value(), kRef);
-    EXPECT_EQ(m->new_order_id().value(), kRef2);
+    EXPECT_EQ(m->original_order_id().value(), ref);
+    EXPECT_EQ(m->new_order_id().value(), ref2);
     EXPECT_NE(m->original_order_id().value(), m->new_order_id().value());
-    EXPECT_EQ(m->new_shares().value(), kShares);
-    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(kPrice));
+    EXPECT_EQ(m->new_shares().value(), shares);
+    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(price));
 }
 
 TEST(ItchGolden, Trade) {
-    Frame<44> f('P', kLocate, kTracking, kTs);
-    f.put(11, kRef)
+    Frame<44> f('P', locate, tracking, ts);
+    f.put(11, ref)
         .chr(19, 'B')
-        .put(20, kShares)
+        .put(20, shares)
         .str(24, "AAPL    ")
-        .put(32, kPrice)
-        .put(36, kMatch);
+        .put(32, price)
+        .put(36, match);
     const auto m = view_as<TradeMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->order_id().value(), kRef);
+    EXPECT_EQ(m->order_id().value(), ref);
     EXPECT_EQ(*m->side(), core::Side::Buy);
-    EXPECT_EQ(m->shares().value(), kShares);
+    EXPECT_EQ(m->shares().value(), shares);
     EXPECT_EQ(m->stock(), "AAPL    ");
-    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(kPrice));
-    EXPECT_EQ(m->match_number(), kMatch);
+    EXPECT_EQ(m->price().value(), static_cast<std::int64_t>(price));
+    EXPECT_EQ(m->match_number(), match);
 }
 
 // ---------------------------------------------------------------------------
 // Views must not copy: they alias the caller's buffer.
 // ---------------------------------------------------------------------------
 TEST(ItchViews, AliasTheUnderlyingBuffer) {
-    Frame<19> f('D', kLocate, kTracking, kTs);
-    f.put(11, kRef);
+    Frame<19> f('D', locate, tracking, ts);
+    f.put(11, ref);
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
     EXPECT_EQ(m->buf.data(), f.span().data());

@@ -43,7 +43,7 @@ enum class Side : std::uint8_t { Buy = 'B', Sell = 'S' };
 // OPERATORS
 // -----------------------------------------
 // Multiply price by 10^4 to avoid floating point
-inline constexpr std::int64_t kPriceScale = 10'000;
+inline constexpr std::int64_t price_scale = 10'000;
 
 [[nodiscard]] constexpr Price operator+(Price a, Price b) noexcept {
     return Price{a.value() + b.value()};
@@ -79,7 +79,7 @@ template <typename Tag, std::integral Rep>
 }
 
 [[nodiscard]] constexpr double to_dollars(Price p) noexcept {
-    return static_cast<double>(p.value()) / static_cast<double>(kPriceScale);
+    return static_cast<double>(p.value()) / static_cast<double>(price_scale);
 }
 
 }  // namespace lobster::core

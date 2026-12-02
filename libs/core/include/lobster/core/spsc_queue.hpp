@@ -28,7 +28,7 @@ public:
             if (tail - p.local_head == N) return false;
         }
 
-        container_.value[tail & kMask] = val;
+        container_.value[tail & mask] = val;
         p.tail.store(tail + 1, std::memory_order_release);
 
         return true;
@@ -44,7 +44,7 @@ public:
             if (head == c.local_tail) return nullptr;
         }
 
-        return &container_.value[head & kMask];
+        return &container_.value[head & mask];
     }
 
     void pop() noexcept {
@@ -53,7 +53,7 @@ public:
     }
 
 private:
-    static constexpr std::size_t kMask = N - 1;
+    static constexpr std::size_t mask = N - 1;
 
     struct ProducerState {
         std::atomic<std::size_t> tail{0};

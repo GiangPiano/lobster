@@ -33,7 +33,7 @@ bool is_intact(const Payload& p, std::uint64_t expected_seq) {
     return std::ranges::all_of(p.fill, [&expected_seq](const auto w) { return w == ~expected_seq; });
 }
 
-constexpr std::uint64_t kStressCount = 5'000'000;
+constexpr std::uint64_t stress_count = 5'000'000;
 
 // ---------------------------------------------------------------------------
 // Single-threaded semantics
@@ -183,11 +183,11 @@ void run_stress(std::uint64_t count) {
     if (!abort.load()) EXPECT_EQ(expected, count);
 }
 
-TEST(SpscQueueStressTest, SmallCapacityMaximumContention) { run_stress<2>(kStressCount); }
+TEST(SpscQueueStressTest, SmallCapacityMaximumContention) { run_stress<2>(stress_count); }
 
-TEST(SpscQueueStressTest, MediumCapacity) { run_stress<64>(kStressCount); }
+TEST(SpscQueueStressTest, MediumCapacity) { run_stress<64>(stress_count); }
 
-TEST(SpscQueueStressTest, LargeCapacity) { run_stress<4096>(kStressCount); }
+TEST(SpscQueueStressTest, LargeCapacity) { run_stress<4096>(stress_count); }
 
 TEST(SpscQueueTest, HelpersAreSelfConsistent) {
     const Payload p = make_payload(123);

@@ -44,7 +44,7 @@ namespace lobster::itch {
 }
 
 /// Size of the header shared by every ITCH message: tag, locate, tracking, timestamp.
-inline constexpr std::size_t kHeaderSize = 11;
+inline constexpr std::size_t header_size = 11;
 
 /**
  * @brief Validate a wire byte before constructing a Side.
@@ -104,13 +104,13 @@ protected:
 
 /**
  * @brief Construct a typed view if and only if the frame has the right type tag and exact size.
- * @tparam Msg a message view type with static kTag and kSize
+ * @tparam Msg a message view type with static tag and size
  * @return the view, or std::nullopt for a wrong tag or a truncated / oversized frame
  */
 template <typename Msg>
 [[nodiscard]] inline std::optional<Msg> view_as(std::span<const std::byte> frame) noexcept {
-    if (frame.size() != Msg::kSize) return std::nullopt;
-    if (static_cast<char>(frame[0]) != Msg::kTag) return std::nullopt;
+    if (frame.size() != Msg::size) return std::nullopt;
+    if (static_cast<char>(frame[0]) != Msg::tag) return std::nullopt;
     return Msg{frame};
 }
 
@@ -119,12 +119,12 @@ template <typename Msg>
 // ---------------------------------------------------------------------------
 struct SystemEventMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'S';
-    static constexpr std::size_t kSize = 12;
-    static constexpr std::size_t kEventCode = 11;
-    static_assert(kEventCode + 1 == kSize);
+    static constexpr char tag = 'S';
+    static constexpr std::size_t size = 12;
+    static constexpr std::size_t event_code_offset = 11;
+    static_assert(event_code_offset + 1 == size);
 
-    [[nodiscard]] char event_code() const noexcept { return ch(kEventCode); }
+    [[nodiscard]] char event_code() const noexcept { return ch(event_code_offset); }
 };
 
 // ---------------------------------------------------------------------------
@@ -132,19 +132,19 @@ struct SystemEventMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct StockDirectoryMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'R';
-    static constexpr std::size_t kSize = 39;
-    static constexpr std::size_t kStock = 11;
-    static constexpr std::size_t kMarketCategory = 19;
-    static constexpr std::size_t kFinancialStatus = 20;
-    static constexpr std::size_t kRoundLotSize = 21;
-    static_assert(kRoundLotSize + 4 <= kSize);
+    static constexpr char tag = 'R';
+    static constexpr std::size_t size = 39;
+    static constexpr std::size_t stock_offset = 11;
+    static constexpr std::size_t market_category_offset = 19;
+    static constexpr std::size_t financial_status_offset = 20;
+    static constexpr std::size_t round_lot_size_offset = 21;
+    static_assert(round_lot_size_offset + 4 <= size);
 
-    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(kStock); }
-    [[nodiscard]] char market_category() const noexcept { return ch(kMarketCategory); }
-    [[nodiscard]] char financial_status() const noexcept { return ch(kFinancialStatus); }
+    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(stock_offset); }
+    [[nodiscard]] char market_category() const noexcept { return ch(market_category_offset); }
+    [[nodiscard]] char financial_status() const noexcept { return ch(financial_status_offset); }
     [[nodiscard]] std::uint32_t round_lot_size() const noexcept {
-        return be<std::uint32_t>(kRoundLotSize);
+        return be<std::uint32_t>(round_lot_size_offset);
     }
 };
 
@@ -153,14 +153,14 @@ struct StockDirectoryMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct StockTradingActionMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'H';
-    static constexpr std::size_t kSize = 25;
-    static constexpr std::size_t kStock = 11;
-    static constexpr std::size_t kTradingState = 19;
-    static_assert(kTradingState < kSize);
+    static constexpr char tag = 'H';
+    static constexpr std::size_t size = 25;
+    static constexpr std::size_t stock_offset = 11;
+    static constexpr std::size_t trading_state_offset = 19;
+    static_assert(trading_state_offset < size);
 
-    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(kStock); }
-    [[nodiscard]] char trading_state() const noexcept { return ch(kTradingState); }
+    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(stock_offset); }
+    [[nodiscard]] char trading_state() const noexcept { return ch(trading_state_offset); }
 };
 
 // ---------------------------------------------------------------------------
@@ -168,20 +168,20 @@ struct StockTradingActionMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct AddOrderMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'A';
-    static constexpr std::size_t kSize = 36;
-    static constexpr std::size_t kOrderRef = 11;
-    static constexpr std::size_t kSide = 19;
-    static constexpr std::size_t kShares = 20;
-    static constexpr std::size_t kStock = 24;
-    static constexpr std::size_t kPrice = 32;
-    static_assert(kPrice + 4 == kSize);
+    static constexpr char tag = 'A';
+    static constexpr std::size_t size = 36;
+    static constexpr std::size_t order_ref_offset = 11;
+    static constexpr std::size_t side_offset = 19;
+    static constexpr std::size_t shares_offset = 20;
+    static constexpr std::size_t stock_offset = 24;
+    static constexpr std::size_t price_offset = 32;
+    static_assert(price_offset + 4 == size);
 
-    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(kOrderRef); }
-    [[nodiscard]] std::optional<core::Side> side() const noexcept { return parse_side(buf[kSide]); }
-    [[nodiscard]] core::Quantity shares() const noexcept { return shares_at(kShares); }
-    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(kStock); }
-    [[nodiscard]] core::Price price() const noexcept { return price_at(kPrice); }
+    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(order_ref_offset); }
+    [[nodiscard]] std::optional<core::Side> side() const noexcept { return parse_side(buf[side_offset]); }
+    [[nodiscard]] core::Quantity shares() const noexcept { return shares_at(shares_offset); }
+    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(stock_offset); }
+    [[nodiscard]] core::Price price() const noexcept { return price_at(price_offset); }
 };
 
 // ---------------------------------------------------------------------------
@@ -191,13 +191,13 @@ struct AddOrderMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct AddOrderMpidMessage : AddOrderMessage {
     using AddOrderMessage::AddOrderMessage;
-    static constexpr char kTag = 'F';
-    static constexpr std::size_t kSize = 40;
-    static constexpr std::size_t kAttribution = 36;
-    static_assert(kAttribution + 4 == kSize);
+    static constexpr char tag = 'F';
+    static constexpr std::size_t size = 40;
+    static constexpr std::size_t attribution_offset = 36;
+    static_assert(attribution_offset + 4 == size);
 
     [[nodiscard]] std::string_view attribution() const noexcept {
-        return {reinterpret_cast<const char*>(buf.data() + kAttribution), 4};
+        return {reinterpret_cast<const char*>(buf.data() + attribution_offset), 4};
     }
 };
 
@@ -206,19 +206,19 @@ struct AddOrderMpidMessage : AddOrderMessage {
 // ---------------------------------------------------------------------------
 struct OrderExecutedMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'E';
-    static constexpr std::size_t kSize = 31;
-    static constexpr std::size_t kOrderRef = 11;
-    static constexpr std::size_t kExecutedShares = 19;
-    static constexpr std::size_t kMatchNumber = 23;
-    static_assert(kMatchNumber + 8 == kSize);
+    static constexpr char tag = 'E';
+    static constexpr std::size_t size = 31;
+    static constexpr std::size_t order_ref_offset = 11;
+    static constexpr std::size_t executed_shares_offset = 19;
+    static constexpr std::size_t match_number_offset = 23;
+    static_assert(match_number_offset + 8 == size);
 
-    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(kOrderRef); }
+    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(order_ref_offset); }
     [[nodiscard]] core::Quantity executed_shares() const noexcept {
-        return shares_at(kExecutedShares);
+        return shares_at(executed_shares_offset);
     }
     [[nodiscard]] std::uint64_t match_number() const noexcept {
-        return be<std::uint64_t>(kMatchNumber);
+        return be<std::uint64_t>(match_number_offset);
     }
 };
 
@@ -227,26 +227,26 @@ struct OrderExecutedMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct OrderExecutedWithPriceMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'C';
-    static constexpr std::size_t kSize = 36;
-    static constexpr std::size_t kOrderRef = 11;
-    static constexpr std::size_t kExecutedShares = 19;
-    static constexpr std::size_t kMatchNumber = 23;
-    static constexpr std::size_t kPrintable = 31;
-    static constexpr std::size_t kExecutionPrice = 32;
-    static_assert(kExecutionPrice + 4 == kSize);
+    static constexpr char tag = 'C';
+    static constexpr std::size_t size = 36;
+    static constexpr std::size_t order_ref_offset = 11;
+    static constexpr std::size_t executed_shares_offset = 19;
+    static constexpr std::size_t match_number_offset = 23;
+    static constexpr std::size_t printable_offset = 31;
+    static constexpr std::size_t execution_price_offset = 32;
+    static_assert(execution_price_offset + 4 == size);
 
-    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(kOrderRef); }
+    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(order_ref_offset); }
     [[nodiscard]] core::Quantity executed_shares() const noexcept {
-        return shares_at(kExecutedShares);
+        return shares_at(executed_shares_offset);
     }
     [[nodiscard]] std::uint64_t match_number() const noexcept {
-        return be<std::uint64_t>(kMatchNumber);
+        return be<std::uint64_t>(match_number_offset);
     }
-    [[nodiscard]] char printable() const noexcept { return ch(kPrintable); }
+    [[nodiscard]] char printable() const noexcept { return ch(printable_offset); }
     /// @note Price the trade printed at; the resting order stays at its own price level.
     [[nodiscard]] core::Price execution_price() const noexcept {
-        return price_at(kExecutionPrice);
+        return price_at(execution_price_offset);
     }
 };
 
@@ -255,16 +255,16 @@ struct OrderExecutedWithPriceMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct OrderCancelMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'X';
-    static constexpr std::size_t kSize = 23;
-    static constexpr std::size_t kOrderRef = 11;
-    static constexpr std::size_t kCanceledShares = 19;
-    static_assert(kCanceledShares + 4 == kSize);
+    static constexpr char tag = 'X';
+    static constexpr std::size_t size = 23;
+    static constexpr std::size_t order_ref_offset = 11;
+    static constexpr std::size_t canceled_shares_offset = 19;
+    static_assert(canceled_shares_offset + 4 == size);
 
-    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(kOrderRef); }
+    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(order_ref_offset); }
     /// @note Shares REMOVED from the order, not its new size. Queue priority is preserved.
     [[nodiscard]] core::Quantity canceled_shares() const noexcept {
-        return shares_at(kCanceledShares);
+        return shares_at(canceled_shares_offset);
     }
 };
 
@@ -273,12 +273,12 @@ struct OrderCancelMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct OrderDeleteMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'D';
-    static constexpr std::size_t kSize = 19;
-    static constexpr std::size_t kOrderRef = 11;
-    static_assert(kOrderRef + 8 == kSize);
+    static constexpr char tag = 'D';
+    static constexpr std::size_t size = 19;
+    static constexpr std::size_t order_ref_offset = 11;
+    static_assert(order_ref_offset + 8 == size);
 
-    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(kOrderRef); }
+    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(order_ref_offset); }
 };
 
 // ---------------------------------------------------------------------------
@@ -286,23 +286,23 @@ struct OrderDeleteMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct OrderReplaceMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'U';
-    static constexpr std::size_t kSize = 35;
-    static constexpr std::size_t kOriginalOrderRef = 11;
-    static constexpr std::size_t kNewOrderRef = 19;
-    static constexpr std::size_t kShares = 27;
-    static constexpr std::size_t kPrice = 31;
-    static_assert(kPrice + 4 == kSize);
+    static constexpr char tag = 'U';
+    static constexpr std::size_t size = 35;
+    static constexpr std::size_t original_order_ref_offset = 11;
+    static constexpr std::size_t new_order_ref_offset = 19;
+    static constexpr std::size_t shares_offset = 27;
+    static constexpr std::size_t price_offset = 31;
+    static_assert(price_offset + 4 == size);
 
     [[nodiscard]] core::OrderId original_order_id() const noexcept {
-        return order_ref_at(kOriginalOrderRef);
+        return order_ref_at(original_order_ref_offset);
     }
     [[nodiscard]] core::OrderId new_order_id() const noexcept {
-        return order_ref_at(kNewOrderRef);
+        return order_ref_at(new_order_ref_offset);
     }
     /// @note New total size of the replacement order; it loses queue priority.
-    [[nodiscard]] core::Quantity new_shares() const noexcept { return shares_at(kShares); }
-    [[nodiscard]] core::Price price() const noexcept { return price_at(kPrice); }
+    [[nodiscard]] core::Quantity new_shares() const noexcept { return shares_at(shares_offset); }
+    [[nodiscard]] core::Price price() const noexcept { return price_at(price_offset); }
 };
 
 // ---------------------------------------------------------------------------
@@ -310,23 +310,23 @@ struct OrderReplaceMessage : MessageView {
 // ---------------------------------------------------------------------------
 struct TradeMessage : MessageView {
     using MessageView::MessageView;
-    static constexpr char kTag = 'P';
-    static constexpr std::size_t kSize = 44;
-    static constexpr std::size_t kOrderRef = 11;
-    static constexpr std::size_t kSide = 19;
-    static constexpr std::size_t kShares = 20;
-    static constexpr std::size_t kStock = 24;
-    static constexpr std::size_t kPrice = 32;
-    static constexpr std::size_t kMatchNumber = 36;
-    static_assert(kMatchNumber + 8 == kSize);
+    static constexpr char tag = 'P';
+    static constexpr std::size_t size = 44;
+    static constexpr std::size_t order_ref_offset = 11;
+    static constexpr std::size_t side_offset = 19;
+    static constexpr std::size_t shares_offset = 20;
+    static constexpr std::size_t stock_offset = 24;
+    static constexpr std::size_t price_offset = 32;
+    static constexpr std::size_t match_number_offset = 36;
+    static_assert(match_number_offset + 8 == size);
 
-    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(kOrderRef); }
-    [[nodiscard]] std::optional<core::Side> side() const noexcept { return parse_side(buf[kSide]); }
-    [[nodiscard]] core::Quantity shares() const noexcept { return shares_at(kShares); }
-    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(kStock); }
-    [[nodiscard]] core::Price price() const noexcept { return price_at(kPrice); }
+    [[nodiscard]] core::OrderId order_id() const noexcept { return order_ref_at(order_ref_offset); }
+    [[nodiscard]] std::optional<core::Side> side() const noexcept { return parse_side(buf[side_offset]); }
+    [[nodiscard]] core::Quantity shares() const noexcept { return shares_at(shares_offset); }
+    [[nodiscard]] std::string_view stock() const noexcept { return stock_at(stock_offset); }
+    [[nodiscard]] core::Price price() const noexcept { return price_at(price_offset); }
     [[nodiscard]] std::uint64_t match_number() const noexcept {
-        return be<std::uint64_t>(kMatchNumber);
+        return be<std::uint64_t>(match_number_offset);
     }
 };
 
@@ -334,18 +334,18 @@ struct TradeMessage : MessageView {
 // Keep the table and the structs from drifting apart.
 // ---------------------------------------------------------------------------
 template <typename Msg>
-inline constexpr bool kSizeMatchesTable = message_wire_size(Msg::kTag) == Msg::kSize;
+inline constexpr bool size_matches_table = message_wire_size(Msg::tag) == Msg::size;
 
-static_assert(kSizeMatchesTable<SystemEventMessage>);
-static_assert(kSizeMatchesTable<StockDirectoryMessage>);
-static_assert(kSizeMatchesTable<StockTradingActionMessage>);
-static_assert(kSizeMatchesTable<AddOrderMessage>);
-static_assert(kSizeMatchesTable<AddOrderMpidMessage>);
-static_assert(kSizeMatchesTable<OrderExecutedMessage>);
-static_assert(kSizeMatchesTable<OrderExecutedWithPriceMessage>);
-static_assert(kSizeMatchesTable<OrderCancelMessage>);
-static_assert(kSizeMatchesTable<OrderDeleteMessage>);
-static_assert(kSizeMatchesTable<OrderReplaceMessage>);
-static_assert(kSizeMatchesTable<TradeMessage>);
+static_assert(size_matches_table<SystemEventMessage>);
+static_assert(size_matches_table<StockDirectoryMessage>);
+static_assert(size_matches_table<StockTradingActionMessage>);
+static_assert(size_matches_table<AddOrderMessage>);
+static_assert(size_matches_table<AddOrderMpidMessage>);
+static_assert(size_matches_table<OrderExecutedMessage>);
+static_assert(size_matches_table<OrderExecutedWithPriceMessage>);
+static_assert(size_matches_table<OrderCancelMessage>);
+static_assert(size_matches_table<OrderDeleteMessage>);
+static_assert(size_matches_table<OrderReplaceMessage>);
+static_assert(size_matches_table<TradeMessage>);
 
 }  // namespace lobster::marketdata

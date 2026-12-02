@@ -55,10 +55,10 @@ __extension__ using u128 = __int128;
 }
 
 /* @brief Convert CPU cycle count to nanoseconds
- *      ns = ns_per_tick * delta_tick / kTimeScale
+ *      ns = ns_per_tick * delta_tick / time_scale
  *
  * ns_per_tick factor is calibrated on startup
- *      ns_per_tick = delta_time * kTimeScale / delta_tick
+ *      ns_per_tick = delta_time * time_scale / delta_tick
  * ticks is specified by callers (default = 20)
  */
 class Clock {
@@ -78,16 +78,16 @@ public:
         const auto delta_tick = t1 - t0;
 
         Clock clock;
-        clock.ns_per_tick = static_cast<std::uint64_t>(delta_time * kTimeScale / delta_tick);
+        clock.ns_per_tick = static_cast<std::uint64_t>(delta_time * time_scale / delta_tick);
         return clock;
     }
 
     [[nodiscard]] std::uint64_t to_ns(std::uint64_t ticks) const noexcept {
-        return static_cast<std::uint64_t>(static_cast<u128>(ticks) * ns_per_tick / kTimeScale);
+        return static_cast<std::uint64_t>(static_cast<u128>(ticks) * ns_per_tick / time_scale);
     }
 
 private:
-    static constexpr u128 kTimeScale{u128{1} << 32};
+    static constexpr u128 time_scale{u128{1} << 32};
     Clock() = default;
     std::uint64_t ns_per_tick{0};
 };

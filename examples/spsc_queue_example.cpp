@@ -13,7 +13,7 @@ using lobster::core::SpscQueue;
 using lobster::core::tick_end;
 using lobster::core::tick_start;
 
-constexpr std::uint64_t kItems = 20'000'000;
+constexpr std::uint64_t items = 20'000'000;
 
 int main() {
     const Clock clock = Clock::calibrate();
@@ -29,7 +29,7 @@ int main() {
     std::thread consumer([&] {
         go.wait();
         std::uint64_t expected = 0, polls = 0;
-        while (expected < kItems) {
+        while (expected < items) {
             if (const auto* p = queue->front()) {
                 if (*p != expected) { order_ok = false; return; }
                 ++expected;
@@ -44,7 +44,7 @@ int main() {
     std::thread producer([&] {
         go.wait();
         std::uint64_t spins = 0;
-        for (std::uint64_t i = 0; i < kItems; ++i)
+        for (std::uint64_t i = 0; i < items; ++i)
             while (!queue->try_push(i)) {
                 spins++;
             }   // spin while full
@@ -62,7 +62,7 @@ int main() {
 
     const auto ns = static_cast<double>(clock.to_ns(t1 - t0));
     std::println("{} items | {:.1f} ms | {:.1f} ns/item | {:.1f} Mitems/s",
-                 kItems, ns / 1e6, ns / kItems, kItems / ns * 1e3);
+                 items, ns / 1e6, ns / items, items / ns * 1e3);
 
     std::println("empty polls: {} | full spins: {}", empty_polls, full_spins);
 }
