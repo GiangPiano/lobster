@@ -29,12 +29,14 @@ struct QtyTag {};
 struct NotionalTag {};
 struct OrderIdTag {};
 struct TimestampTag {};
+struct StockLocateTag {};
 
 using Price        = StrongInt<PriceTag, std::int64_t>;
 using Quantity     = StrongInt<QtyTag, std::uint32_t>;
 using Notional     = StrongInt<NotionalTag, std::int64_t>;
 using OrderId      = StrongInt<OrderIdTag, std::uint64_t>;
-using Timestamp_ns = StrongInt<TimestampTag, std::uint64_t>;
+using TimestampNs = StrongInt<TimestampTag, std::uint64_t>;
+using StockLocate  = StrongInt<StockLocateTag, std::uint16_t>;
 
 
 enum class Side : std::uint8_t { Buy = 'B', Sell = 'S' };

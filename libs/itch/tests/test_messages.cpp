@@ -33,7 +33,7 @@ public:
     }
 
     Frame& chr(std::size_t off, char c) {
-        bytes_[off] = static_cast<std::byte>(c);
+        bytes_.at(off) = static_cast<std::byte>(c);
         return *this;
     }
 
@@ -47,7 +47,7 @@ public:
 private:
     void put_be(std::size_t off, std::uint64_t v, std::size_t nbytes) {
         for (std::size_t i = 0; i < nbytes; ++i)
-            bytes_[off + i] = static_cast<std::byte>((v >> (8 * (nbytes - 1 - i))) & 0xFF);
+            bytes_.at(off + i) = static_cast<std::byte>((v >> (8 * (nbytes - 1 - i))) & 0xFF);
     }
 
     std::array<std::byte, N> bytes_{};
@@ -56,34 +56,34 @@ private:
 // Distinct, asymmetric values so a wrong offset or wrong endianness cannot pass by accident.
 constexpr std::uint16_t locate = 0x0102;
 constexpr std::uint16_t tracking = 0x0304;
-constexpr std::uint64_t ts = 0x0A0B0C0D0E0Full;  // 6 distinct bytes
-constexpr std::uint64_t ref = 0x1112131415161718ull;
-constexpr std::uint64_t ref2 = 0x2122232425262728ull;
-constexpr std::uint32_t shares = 0x00010203u;
-constexpr std::uint32_t price = 0x00ABCDEFu;
-constexpr std::uint64_t match = 0x3132333435363738ull;
+constexpr std::uint64_t ts = 0x0A0B0C0D0E0FULL;  // 6 distinct bytes
+constexpr std::uint64_t ref = 0x1112131415161718ULL;
+constexpr std::uint64_t ref2 = 0x2122232425262728ULL;
+constexpr std::uint32_t shares = 0x00010203U;
+constexpr std::uint32_t price = 0x00ABCDEFU;
+constexpr std::uint64_t match = 0x3132333435363738ULL;
 
 // ---------------------------------------------------------------------------
 // Wire-size table
 // ---------------------------------------------------------------------------
 TEST(ItchMessages, WireSizeTable) {
-    EXPECT_EQ(message_wire_size('S'), 12u);
-    EXPECT_EQ(message_wire_size('R'), 39u);
-    EXPECT_EQ(message_wire_size('H'), 25u);
-    EXPECT_EQ(message_wire_size('A'), 36u);
-    EXPECT_EQ(message_wire_size('F'), 40u);
-    EXPECT_EQ(message_wire_size('E'), 31u);
-    EXPECT_EQ(message_wire_size('C'), 36u);
-    EXPECT_EQ(message_wire_size('X'), 23u);
-    EXPECT_EQ(message_wire_size('D'), 19u);
-    EXPECT_EQ(message_wire_size('U'), 35u);
-    EXPECT_EQ(message_wire_size('P'), 44u);
+    EXPECT_EQ(message_wire_size('S'), 12U);
+    EXPECT_EQ(message_wire_size('R'), 39U);
+    EXPECT_EQ(message_wire_size('H'), 25U);
+    EXPECT_EQ(message_wire_size('A'), 36U);
+    EXPECT_EQ(message_wire_size('F'), 40U);
+    EXPECT_EQ(message_wire_size('E'), 31U);
+    EXPECT_EQ(message_wire_size('C'), 36U);
+    EXPECT_EQ(message_wire_size('X'), 23U);
+    EXPECT_EQ(message_wire_size('D'), 19U);
+    EXPECT_EQ(message_wire_size('U'), 35U);
+    EXPECT_EQ(message_wire_size('P'), 44U);
 }
 
 TEST(ItchMessages, WireSizeUnknownTypeIsZero) {
-    EXPECT_EQ(message_wire_size('Z'), 0u);
-    EXPECT_EQ(message_wire_size('\0'), 0u);
-    EXPECT_EQ(message_wire_size('a'), 0u);  // tags are case-sensitive
+    EXPECT_EQ(message_wire_size('Z'), 0U);
+    EXPECT_EQ(message_wire_size('\0'), 0U);
+    EXPECT_EQ(message_wire_size('a'), 0U);  // tags are case-sensitive
 }
 
 // ---------------------------------------------------------------------------
@@ -112,12 +112,12 @@ TEST(ItchHeader, Timestamp48BitEdgeValues) {
 
 TEST(ItchHeader, TimestampDoesNotBleedIntoNeighbours) {
     // Max timestamp, zero locate/tracking/order ref: any over-read of the 6-byte field would show.
-    const Frame<19> f('D', 0, 0, 0xFFFFFFFFFFFFull);
+    const Frame<19> f('D', 0, 0, 0xFFFFFFFFFFFFULL);
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->stock_locate(), 0u);
-    EXPECT_EQ(m->tracking_number(), 0u);
-    EXPECT_EQ(m->order_id().value(), 0u);
+    EXPECT_EQ(m->stock_locate(), 0U);
+    EXPECT_EQ(m->tracking_number(), 0U);
+    EXPECT_EQ(m->order_id().value(), 0U);
 }
 
 // ---------------------------------------------------------------------------
@@ -184,7 +184,7 @@ TEST(ItchGolden, StockDirectory) {
     EXPECT_EQ(m->stock(), "AAPL    ");
     EXPECT_EQ(m->market_category(), 'Q');
     EXPECT_EQ(m->financial_status(), 'N');
-    EXPECT_EQ(m->round_lot_size(), 100u);
+    EXPECT_EQ(m->round_lot_size(), 100U);
 }
 
 TEST(ItchGolden, StockTradingAction) {
@@ -229,7 +229,7 @@ TEST(ItchGolden, AddOrderInvalidSideYieldsNullopt) {
 TEST(ItchGolden, AddOrderPriceIsUnsignedOnTheWire) {
     // 0xFFFFFFFF must widen to 4294967295, not -1.
     Frame<36> f('A', locate, tracking, ts);
-    f.put<std::uint32_t>(32, 0xFFFFFFFFu);
+    f.put<std::uint32_t>(32, 0xFFFFFFFFU);
     const auto m = view_as<AddOrderMessage>(f.span());
     ASSERT_TRUE(m.has_value());
     EXPECT_EQ(m->price().value(), std::int64_t{4294967295});
@@ -331,7 +331,7 @@ TEST(ItchViews, AliasTheUnderlyingBuffer) {
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
     EXPECT_EQ(m->buf.data(), f.span().data());
-    EXPECT_EQ(m->buf.size(), 19u);
+    EXPECT_EQ(m->buf.size(), 19U);
 }
 
 }  // namespace

@@ -43,8 +43,9 @@ namespace lobster::itch {
     }
 }
 
-/// Size of the header shared by every ITCH message: tag, locate, tracking, timestamp.
-inline constexpr std::size_t header_size = 11;
+// Size of the header shared by every ITCH message: tag, locate, tracking, timestamp.
+inline constexpr std::size_t HEADER_SIZE = 11;
+inline constexpr std::size_t PREFIX_SIZE = 2;
 
 /**
  * @brief Validate a wire byte before constructing a Side.
@@ -69,14 +70,14 @@ struct MessageView {
     explicit constexpr MessageView(std::span<const std::byte> b) noexcept : buf{b} {}
 
     [[nodiscard]] char message_type() const noexcept { return static_cast<char>(buf[0]); }
-    [[nodiscard]] std::uint16_t stock_locate() const noexcept {
-        return core::load_big_endian<std::uint16_t>(buf.data() + 1);
+    [[nodiscard]] core::StockLocate stock_locate() const noexcept {
+        return core::StockLocate{core::load_big_endian<std::uint16_t>(buf.data() + 1)};
     }
     [[nodiscard]] std::uint16_t tracking_number() const noexcept {
         return core::load_big_endian<std::uint16_t>(buf.data() + 3);
     }
-    [[nodiscard]] core::Timestamp_ns timestamp() const noexcept {
-        return core::Timestamp_ns{core::load_big_endian<std::uint64_t, 6>(buf.data() + 5)};
+    [[nodiscard]] core::TimestampNs timestamp() const noexcept {
+        return core::TimestampNs{core::load_big_endian<std::uint64_t>(buf.data() + 5, 6)};
     }
 
 protected:
