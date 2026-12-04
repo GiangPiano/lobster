@@ -11,7 +11,7 @@ using namespace lobster::core;
 static_assert(!std::is_convertible_v<std::int64_t, Price>);
 static_assert(!std::is_convertible_v<Price, std::int64_t>);
 static_assert(!std::is_convertible_v<Price, Quantity>);
-static_assert(!std::is_same_v<OrderId, Timestamp_ns>);
+static_assert(!std::is_same_v<OrderId, TimestampNs>);
 static_assert(sizeof(Price) == sizeof(std::int64_t));
 static_assert((Price{1'502'500} + Price{100}).value() == 1'502'600);
 

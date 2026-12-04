@@ -22,10 +22,6 @@ enum class EndReason : std::uint8_t {
     SHORT_FRAME
 };
 
-class FileSource {
-public:
-    bool next(std::span<const std::byte>& frame, core::TimestampNs& ts) = delete;
-};
 
 
 class PcapSource {

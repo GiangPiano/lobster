@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -101,6 +102,12 @@ protected:
     [[nodiscard]] std::string_view stock_at(std::size_t offset) const noexcept {
         return {reinterpret_cast<const char*>(buf.data() + offset), 8};
     }
+};
+
+template <typename T>
+concept ItchMessage = std::derived_from<T, MessageView> && requires {
+    { T::tag } -> std::convertible_to<char>;
+    { T::size } -> std::convertible_to<std::size_t>;
 };
 
 /**
@@ -337,16 +344,17 @@ struct TradeMessage : MessageView {
 template <typename Msg>
 inline constexpr bool size_matches_table = message_wire_size(Msg::tag) == Msg::size;
 
-static_assert(size_matches_table<SystemEventMessage>);
-static_assert(size_matches_table<StockDirectoryMessage>);
-static_assert(size_matches_table<StockTradingActionMessage>);
-static_assert(size_matches_table<AddOrderMessage>);
-static_assert(size_matches_table<AddOrderMpidMessage>);
-static_assert(size_matches_table<OrderExecutedMessage>);
-static_assert(size_matches_table<OrderExecutedWithPriceMessage>);
-static_assert(size_matches_table<OrderCancelMessage>);
-static_assert(size_matches_table<OrderDeleteMessage>);
-static_assert(size_matches_table<OrderReplaceMessage>);
-static_assert(size_matches_table<TradeMessage>);
+
+static_assert(ItchMessage<SystemEventMessage>);
+static_assert(ItchMessage<StockDirectoryMessage>);
+static_assert(ItchMessage<StockTradingActionMessage>);
+static_assert(ItchMessage<AddOrderMessage>);
+static_assert(ItchMessage<AddOrderMpidMessage>);
+static_assert(ItchMessage<OrderExecutedMessage>);
+static_assert(ItchMessage<OrderExecutedWithPriceMessage>);
+static_assert(ItchMessage<OrderCancelMessage>);
+static_assert(ItchMessage<OrderDeleteMessage>);
+static_assert(ItchMessage<OrderReplaceMessage>);
+static_assert(ItchMessage<TradeMessage>);
 
 }  // namespace lobster::marketdata

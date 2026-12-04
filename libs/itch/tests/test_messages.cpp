@@ -94,7 +94,7 @@ TEST(ItchHeader, FieldsDecodeFromDistinctBytes) {
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
     EXPECT_EQ(m->message_type(), 'D');
-    EXPECT_EQ(m->stock_locate(), locate);
+    EXPECT_EQ(m->stock_locate().value(), locate);
     EXPECT_EQ(m->tracking_number(), tracking);
     EXPECT_EQ(m->timestamp().value(), ts);
 }
@@ -115,7 +115,7 @@ TEST(ItchHeader, TimestampDoesNotBleedIntoNeighbours) {
     const Frame<19> f('D', 0, 0, 0xFFFFFFFFFFFFULL);
     const auto m = view_as<OrderDeleteMessage>(f.span());
     ASSERT_TRUE(m.has_value());
-    EXPECT_EQ(m->stock_locate(), 0U);
+    EXPECT_EQ(m->stock_locate().value(), 0U);
     EXPECT_EQ(m->tracking_number(), 0U);
     EXPECT_EQ(m->order_id().value(), 0U);
 }

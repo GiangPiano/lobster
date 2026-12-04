@@ -15,9 +15,9 @@ namespace lobster::itch {
 class SpanSource {
 public:
     explicit SpanSource(std::span<const std::byte> bytes,
-                        std::optional<core::StockLocate> stock_locate = std::nullopt) noexcept
+                        std::optional<core::StockLocate> filtering_stock_locate = std::nullopt) noexcept
         : remaining_{bytes}
-        , locate_{stock_locate} {};
+        , filtering_stock_locate_{filtering_stock_locate} {};
 
     [[nodiscard]] bool next_frame(std::span<const std::byte>& out, core::TimestampNs& ts) noexcept {
         while (!finished()) {
@@ -53,7 +53,7 @@ private:
     }
 
     [[nodiscard]] bool is_filtered_out(const MessageView& view) const noexcept {
-        return locate_ && view.message_type() != 'S' && view.stock_locate() != *locate_;
+        return filtering_stock_locate_ && view.message_type() != 'S' && view.stock_locate() != *filtering_stock_locate_;
     }
 
     [[nodiscard]] EndReason check_end() const noexcept {
@@ -67,7 +67,7 @@ private:
         return EndReason::NONE;
     }
 
-    /// True once no more frames can be read. Latches the reason in end_ and drops the leftover bytes.
+    // True once no more frames can be read. Latches the reason in end_ and drops the leftover bytes.
     [[nodiscard]] bool finished() noexcept {
         if (end_ == EndReason::NONE) end_ = check_end();
         if (end_ == EndReason::NONE) return false;
@@ -75,7 +75,7 @@ private:
         return true;
     }
 
-    /// Slice off the next frame and advance. Only call after finished() returned false.
+    // Slice off the next frame and advance. Only call after finished() returned false.
     [[nodiscard]] std::span<const std::byte> pop_frame() noexcept {
         const std::size_t len = get_frame_length();
         const auto frame = remaining_.subspan(itch::PREFIX_SIZE, len);
@@ -84,7 +84,7 @@ private:
     }
 
     std::span<const std::byte> remaining_;
-    std::optional<core::StockLocate> locate_;
+    std::optional<core::StockLocate> filtering_stock_locate_;
     std::uint64_t frames_count_{0};
     std::uint64_t frames_skipped_{0};
     EndReason end_{EndReason::NONE};
